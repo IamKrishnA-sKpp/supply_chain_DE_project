@@ -49,8 +49,9 @@ Company Name : 'Enigma'
 7. Oracle Database logs would be read by the Oracle Golden Gate tool and generates the .csv files directly under a Filesystem in sftp server hosted in Azure Virtual Machine.
 8. The .csv files generated under the filesystem would be copied to bronze/raw_data using 'COPY ACTIVITY' under Azure Data Factory.
 9. For this activity we will have two Linked Services "Source → SFTP Linked Service(Azure VM)"  <--->  "Sink  → Azure Data Lake Storage Gen2 Linked Service".
-10. Once the 1st 'COPY ACTIVITY' completes, we will initiate another 'COPY ACTIVITY' to convert the .csv files under bronze/raw_data into .parquet files into bronze/processed.
-11. All the incoming files & copy activities metadata would be stored in the Audit tables under AUDIT schema in Azure SQL Database, based on each copy activity sucess, we will load the metadata either as sucess or failed.
+10. Once the 1st 'COPY ACTIVITY' completes, we will do the metadata-level checks using ADF Activities.
+11. After the Bronze Ingestion Data Quality checks are completed, we will initiate Databricks Notebook(Databricks_NB_001_Raw2Bronze) Activity to load the /raw_data/.csv files data into Bronze Tables(Delta).
+12. All the incoming files & copy activities metadata would be stored in the Audit tables under AUDIT schema in Unity Catalog/Azure SQL Database, based on each ADF activity sucess, we will load the metadata either as sucess or failed.
 
 <br>
   
@@ -82,7 +83,9 @@ Data Extraction from Source to Bronze Layer
        │                        ├── ar_ra_customer_trx_all_20261027T153000Z_batch1762.csv
        │                        └── wsh_delivery_details_20261027T153000Z_batch1762.csv
        │
-       └── COPY ACTIVITY 2          #csv to parquet
+       ├── Bronze Ingestion Validation(ADF Metadata Check Activities)         #Source sftp to bronze raw_data
+       │
+       └── Databricks Notebook Activity(Databricks_NB_001_Raw2Bronze)          #csv to delta
                 ├── Source/ (ADLS : enigmastoragxx.enigma-container)               # Source Storage
                 │         └── /bronze/raw_data/                                    # Source Filesystem
                 │                ├── po_mtl_onhand_quantities_20261027T153000Z_batch1762.csv
@@ -91,11 +94,11 @@ Data Extraction from Source to Bronze Layer
                 │                └── wsh_delivery_details_20261027T153000Z_batch1762.csv
                 │
                 └── Sink/ (ADLS : enigmastoragxx.enigma-container)          # Sink Storage
-                        └── /bronze/processed/                              # Sink Filesystem
-                              ├── po_mtl_onhand_quantities_20261027T153000Z_batch1762.parquet
-                              ├── inv_mtl_material_transactions_20261027T153000Z_batch1762.parquet
-                              ├── ar_ra_customer_trx_all_20261027T153000Z_batch1762.parquet
-                              └── wsh_delivery_details_20261027T153000Z_batch1762.parquet
+                        └── /bronze/processed/table_name                    # Sink Table Filesystem
+                              ├── po_mtl_onhand_quantities.parquet
+                              ├── inv_mtl_material_transactions.parquet
+                              ├── ar_ra_customer_trx_all.parquet
+                              └── wsh_delivery_details.parquet
 ```
 ##
 
@@ -119,4 +122,6 @@ Below are the Categories of Data Quality Checks
 
 2. We will have common Data Quality Checks and Table/Column specific Data Quality Checks.
 3. We also have the Data Quality Auditing and Monitoring in place for any malformed records or files.
-4. 
+4. Below are the few out of many Data Quality Checks that would be done before loading the data into Silver Tables.
+   - Check if there are any duplicate rows and based on the 
+   - 
