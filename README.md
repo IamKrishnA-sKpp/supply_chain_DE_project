@@ -47,11 +47,12 @@ Company Name : 'Enigma'
 5. File naming convention will be as 'schema_table_<extract_timestamp>_<batch_id>.csv' which is very critical for dataloading into particular tables.
 6. Once the files are loaded into the raw_data folder, we will now convert the .csv files into .parquet files and move them into the folder bronze/processed_data.
 7. Oracle Database logs would be read by the Oracle Golden Gate tool and generates the .csv files directly under a Filesystem in sftp server hosted in Azure Virtual Machine.
-8. The .csv files generated under the filesystem would be copied to bronze/raw_data using 'COPY ACTIVITY' under Azure Data Factory.
-9. For this activity we will have two Linked Services "Source → SFTP Linked Service(Azure VM)"  <--->  "Sink  → Azure Data Lake Storage Gen2 Linked Service".
-10. Once the 1st 'COPY ACTIVITY' completes, we will do the metadata-level checks using ADF Activities.
-11. After the Bronze Ingestion Data Quality checks are completed, we will initiate Databricks Notebook(Databricks_NB_001_Raw2Bronze) Activity to load the /raw_data/.csv files data into Bronze Tables(Delta).
-12. All the incoming files & copy activities metadata would be stored in the Audit tables under AUDIT schema in Unity Catalog/Azure SQL Database, based on each ADF activity sucess, we will load the metadata either as sucess or failed.
+8. The .csv files generated under the filesystem would be copied to bronze/raw_data/table_name using 'COPY ACTIVITY' under Azure Data Factory.
+9. Each .csv file would be copied to the respective folder based on the table_name parameter.
+10. For this activity we will have two Linked Services "Source → SFTP Linked Service(Azure VM)"  <--->  "Sink  → Azure Data Lake Storage Gen2 Linked Service".
+11. Once the 1st 'COPY ACTIVITY' completes, we will do the metadata-level checks using ADF Activities.
+12. After the Bronze Ingestion Data Quality checks are completed, we will initiate Databricks Notebook(Databricks_NB_001_Raw2Bronze) Activity to load the /raw_data/.csv files data into Bronze Tables(Delta).
+13. All the incoming files & copy activities metadata would be stored in the Audit tables under AUDIT schema in Unity Catalog/Azure SQL Database, based on each ADF activity sucess, we will load the metadata either as sucess or failed.
 
 <br>
   
@@ -78,20 +79,20 @@ Data Extraction from Source to Bronze Layer
        │      │
        │      └── Sink/ (ADLS : enigmastoragxx.enigma-container)          # Sink Storage
        │                 └── /bronze/raw_data/                            # Sink Filesystem
-       │                        ├── po_mtl_onhand_quantities_20261027T153000Z_batch1762.csv
-       │                        ├── inv_mtl_material_transactions_20261027T153000Z_batch1762.csv
-       │                        ├── ar_ra_customer_trx_all_20261027T153000Z_batch1762.csv
-       │                        └── wsh_delivery_details_20261027T153000Z_batch1762.csv
+       │                        ├── /po_mtl_onhand_quantities/po_mtl_onhand_quantities_20261027T153000Z_batch1762.csv
+       │                        ├── /inv_mtl_material_transactions/inv_mtl_material_transactions_20261027T153000Z_batch1762.csv
+       │                        ├── /ar_ra_customer_trx_all/ar_ra_customer_trx_all_20261027T153000Z_batch1762.csv
+       │                        └── /wsh_delivery_details/wsh_delivery_details_20261027T153000Z_batch1762.csv
        │
        ├── Bronze Ingestion Validation(ADF Metadata Check Activities)         #Source sftp to bronze raw_data
        │
        └── Databricks Notebook Activity(Databricks_NB_001_Raw2Bronze)          #csv to delta
                 ├── Source/ (ADLS : enigmastoragxx.enigma-container)               # Source Storage
                 │         └── /bronze/raw_data/                                    # Source Filesystem
-                │                ├── po_mtl_onhand_quantities_20261027T153000Z_batch1762.csv
-                │                ├── inv_mtl_material_transactions_20261027T153000Z_batch1762.csv
-                │                ├── ar_ra_customer_trx_all_20261027T153000Z_batch1762.csv
-                │                └── wsh_delivery_details_20261027T153000Z_batch1762.csv
+                │                ├── /po_mtl_onhand_quantities/po_mtl_onhand_quantities_20261027T153000Z_batch1762.csv
+                │                ├── /inv_mtl_material_transactions/inv_mtl_material_transactions_20261027T153000Z_batch1762.csv
+                │                ├── /ar_ra_customer_trx_all/ar_ra_customer_trx_all_20261027T153000Z_batch1762.csv
+                │                └── /wsh_delivery_details/wsh_delivery_details_20261027T153000Z_batch1762.csv
                 │
                 └── Sink/ (ADLS : enigmastoragxx.enigma-container)          # Sink Storage
                         └── /bronze/processed/table_name                    # Sink Table Filesystem
