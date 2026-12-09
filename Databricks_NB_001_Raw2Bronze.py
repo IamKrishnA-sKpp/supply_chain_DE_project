@@ -1,6 +1,6 @@
-raw_root = "/Volumes/healthcare/ingestion/landing/raw_data"
-state_root = "/Volumes/healthcare/ingestion/state"
-tables = ["patients", "encounters", "claims"]
+raw_root = "/Volumes/supplychain/ingestion/landing/raw_data"
+state_root = "/Volumes/supplychain/ingestion/state"
+tables = ["po_mtl_onhand_quantities", "inv_mtl_material_transactions", "ar_ra_customer_trx_all", "wsh_delivery_details"]
 
 def load_bronze_table(table_name):
     state_path = f"{state_root}/{table_name}"
